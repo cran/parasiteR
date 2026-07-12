@@ -5,7 +5,7 @@
 \title{Exploratory plots of parasite abundance distributions}
 \usage{
 para_explo_abund(dataset, sp_cols, group_vars = NULL,
- bins = 30, n_col = NULL, verbose = FALSE)
+ bins = 30, n_col = NULL, save_fig = "none", verbose = FALSE)
 }
 \arguments{
 \item{dataset}{Data frame containing parasite data.}
@@ -16,9 +16,11 @@ para_explo_abund(dataset, sp_cols, group_vars = NULL,
 
 \item{bins}{Integer specifying the number of bins used in the histogram. Higher values provide finer resolution but may introduce noise, while lower values produce smoother but less detailed distributions. Default = \code{30}.}
 
-\item{n_col}{Integer specifying the number of columns in the faceted plot layout. If  \code{NULL}, the number of columns is determined automatically by ggplot2.Default = \code{NULL}.}
+\item{n_col}{Integer specifying the number of columns in the faceted plot layout. If  \code{NULL}, the number of columns is determined automatically by ggplot2. Default = \code{NULL}.}
 
-\item{verbose}{A logical value indicating if progress messages should be given. Default = \code{FALSE}.}
+\item{save_fig}{Character string indicating the file format used to export the plot in the current working directory. Valid options are \code{"none"} (the plot is not saved), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"}, and \code{"svg"}.}
+
+\item{verbose}{Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.}
 }
 \value{
 A ggplot2 object containing the generated faceted plots. This object can be further customized using standard ggplot2 functions.
@@ -50,6 +52,7 @@ para_explo_abund (para_data$dataset,
                  group_vars = c("Site", "Sp_host"),
                  bins = 30,
                  n_col = 4,
+                 save_fig = "none",
                  verbose = TRUE)
 
 #Species 3 and 4
@@ -59,6 +62,7 @@ para_explo_abund (para_data$dataset,
                  group_vars = c("Site", "Sp_host"),
                  bins = 30,
                  n_col = 4,
+                 save_fig = "none",
                  verbose = TRUE)
 
 }

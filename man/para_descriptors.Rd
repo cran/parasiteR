@@ -5,7 +5,7 @@
 \title{Parasitological descriptors and summary statistics}
 \usage{
 para_descriptors(dataset, sp_cols = NULL, group_vars = NULL,
- decimal_places = 2,  verbose = FALSE)
+ decimal_places = 2, save_csv = FALSE, verbose = FALSE)
 }
 \arguments{
 \item{dataset}{Data frame with parasitic abundance data.}
@@ -16,7 +16,9 @@ para_descriptors(dataset, sp_cols = NULL, group_vars = NULL,
 
 \item{decimal_places}{Number of decimal places to round the values.}
 
-\item{verbose}{A logical value indicating if progress messages should be given.}
+\item{save_csv}{Logical. If \code{TRUE}, the resulting table is automatically exported as a .CSV file to the current working directory. Default = \code{FALSE}.}
+
+\item{verbose}{Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.}
 }
 \value{
 A data frame containing the calculated parasitological descriptors for each parasite taxon, either globally or by group (if grouping variables are specified). The following variables are returned:
@@ -30,7 +32,7 @@ A data frame containing the calculated parasitological descriptors for each para
   \item \code{MeanA}: Mean parasitic abundance
   \item \code{MeanA_sd}: Standard deviation of mean parasite abundance
   \item \code{A_iqr}: Interquartile range of mean parasite abundance
-  \item \code{MedA}:Median parasite abundance
+  \item \code{MedA}: Median parasite abundance
   \item \code{MedA_sd}: Median absolute deviation of parasite abundance
   \item \code{MeanI}: Mean parasite intensity
   \item \code{MeanI_sd}: Standard deviation of mean parasite intensity
@@ -55,14 +57,14 @@ The para_descriptors function provides a practical and efficient way to estimate
 
 The function computes descriptors based on parasite abundance per sampling unit (e.g., host, site, or pooled hosts), following standard definitions:
 \itemize{
-  \item Prevalence (P): Proportion of infected hosts..
+  \item Prevalence (P): Proportion of infected hosts.
   \item Abundance (A): Total number of parasites recorded.
   \item Intensity (I): Number of parasites per infected host.
 }
 
 Statistical validity and sample size considerations: The estimation of summary statistics is subject to fundamental statistical constraints related to sample size and variability.
 \itemize{
-  \item \strong{Host population (nH):} Summary statistics for abundance (e.g., mean, median, standard deviation) are only meaningful when more than one host is analyzed (nH > 1). When only a single host is available (nH = 1), no population of hosts exists and therefore no variability can be estimated. In such cases, the observed value is reported, but it should not be interpreted as a population-level descriptor. Summary statistics for abundance (e.g., mean, median, standard deviation) are only meaningful when more than one host is analyzed (nH > 1). When only a single host is available (nH = 1), no population of hosts exists and therefore no variability can be estimated. In such cases, the observed value is reported, but it should not be interpreted as a population-level descriptor.
+  \item \strong{Host population (nH):} Summary statistics for abundance (e.g., mean, median, standard deviation) are only meaningful when more than one host is analyzed (nH > 1). When only a single host is available (nH = 1), no population of hosts exists and therefore no variability can be estimated. In such cases, the observed value is reported, but it should not be interpreted as a population-level descriptor.
    \item \strong{Infected host population (nH_inf):} Similarly, intensity-based descriptors are only meaningful when more than one infected host is available (nH_inf > 1). When only one infected host is present, the parasite count corresponds to a single observation rather than a distribution and summary statistics of intensity cannot be formally estimated.
 }
 
@@ -78,13 +80,14 @@ The selection and interpretation of descriptors remain the responsibility of the
 }
 \examples{
 
-gral_descriptor <- para_descriptors(para_data$dataset,
+p_descriptor <- para_descriptors(para_data$dataset,
                                    sp_cols =  c("Sp1", "Sp2", "Sp3", "Sp4"),
                                    group_vars = c("Site","Sp_host"),
                                    decimal_places = 2,
+                                   save_csv = FALSE,
                                    verbose = FALSE)
 
-gral_descriptor
+p_descriptor
 
 }
 \references{

@@ -17,13 +17,14 @@
 #'
 #' @usage
 #' para_explo_prev(dataset, sp_cols, group_vars = NULL,
-#'  n_col = NULL, verbose = FALSE)
+#'  n_col = NULL, save_fig = "none", verbose = FALSE)
 #'
 #' @param dataset Data frame containing parasite data.
 #' @param sp_cols Vector with the names of the columns containing parasite abundance (taxa) to be plotted.
 #' @param group_vars Vector with the names of categorical variables used to define groups (e.g., "Sex", "Site"). Default = \code{NULL}.
-#' @param n_col Integer specifying the number of columns in the faceted plot layout. If  \code{NULL}, the number of columns is determined automatically by ggplot2.Default = \code{NULL}.
-#' @param verbose A logical value indicating if progress messages should be given. Default = \code{FALSE}.
+#' @param n_col Integer specifying the number of columns in the faceted plot layout. If  \code{NULL}, the number of columns is determined automatically by ggplot2. Default = \code{NULL}.
+#' @param save_fig  Character string indicating the file format used to export the plot in the current working directory. Valid options are \code{"none"} (the plot is not saved), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"}, and \code{"svg"}.
+#' @param verbose Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.
 
 #' @return A ggplot2 object containing the generated faceted stacked bar plots. This object can be further customized using standard ggplot2 functions.
 #'
@@ -35,6 +36,7 @@
 #'                sp_cols = c("Sp1", "Sp2"),
 #'                group_vars = c("Site", "Sp_host"),
 #'                n_col = 4,
+#'                save_fig = "none",
 #'                verbose = TRUE)
 #'
 #'#Species 3 and 4
@@ -43,13 +45,15 @@
 #'                sp_cols = c("Sp3", "Sp4"),
 #'                group_vars = c("Site", "Sp_host"),
 #'                n_col = 4,
+#'                save_fig = "none",
 #'                verbose = TRUE)
 #'
 #' @author Juan Manuel Cabrera, Exequiel Furlan and Elisa Helman
 #'
 #' @export
 #'
-para_explo_prev <- function(dataset, sp_cols, group_vars = NULL, n_col = NULL, verbose = FALSE)
+para_explo_prev <- function(dataset, sp_cols, group_vars = NULL, n_col = NULL,
+                            save_fig = "none", verbose = FALSE)
 {
 
   Abund<-NA
@@ -60,6 +64,8 @@ para_explo_prev <- function(dataset, sp_cols, group_vars = NULL, n_col = NULL, v
   Proportion<-NA
   Status<-NA
   label<-NA
+  current_date<-NA
+  file_name<-NA
 
   # ---------------------------
   # Validaciones
@@ -174,6 +180,22 @@ para_explo_prev <- function(dataset, sp_cols, group_vars = NULL, n_col = NULL, v
       axis.ticks.x = ggplot2::element_blank()
     )
   if (verbose) message("Calculation completed")
+  if (save_fig!="none"){
+    if (save_fig %in% c("jpeg","pdf","tiff","svg")){
+      current_date <- Sys.Date()
+      file_name <- paste0("para_explo_prev_", current_date, ".", save_fig)
+      ggplot2::ggsave(
+        filename = file_name,
+        plot = p,
+        width = 15,
+        height = 10,
+        units = "cm",
+        dpi = 300
+      )
+      if (verbose) message("Plot saved in current working directory")
+    }
+    else{stop("Invalid image format selected. Please check save_fig parameter.")}
+  }
   return(p)
 }
 

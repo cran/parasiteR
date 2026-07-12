@@ -2,6 +2,7 @@
 
 export("%>%")
 export(para_abundance_CI)
+export(para_aggregation_CI)
 export(para_descriptors)
 export(para_explo_abund)
 export(para_explo_prev)

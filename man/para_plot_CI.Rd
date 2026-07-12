@@ -4,12 +4,13 @@
 \alias{para_plot_CI}
 \title{Visualization of parasitological descriptor with confidence intervals}
 \usage{
-para_plot_CI(para_data, group_vars, sp_cols = NULL, descriptor = NULL,
- lower_ci = NULL, upper_ci = NULL, point_color = "blue", line_size = 1,
- point_size = 3, n_cols = 1, include_zeros = TRUE, separate_plots = FALSE)
+para_plot_CI(para_df, group_vars, sp_cols = NULL, descriptor = NULL,
+ point_color = "blue", line_size = 1, point_size = 3, n_cols = 1,
+ include_zeros = TRUE, separate_plots = FALSE, save_fig = "none",
+ verbose = FALSE)
 }
 \arguments{
-\item{para_data}{Data frame containing parasitological descriptors and confidence intervals estimated with one of the following functions: \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}}.}
+\item{para_df}{Data frame returned directly and without modification of the following functions: \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}} or \code{\link[parasiteR]{para_aggregation_CI}}.}
 
 \item{group_vars}{Character vector specifying the variable(s) to be used on the x-axis. Multiple variables will be combined.}
 
@@ -17,13 +18,9 @@ para_plot_CI(para_data, group_vars, sp_cols = NULL, descriptor = NULL,
 
 \item{descriptor}{Name of the variable to be plotted on the y-axis. If \code{NULL}, the function automatically detects a suitable variable (e.g., \code{prevalence}, \code{MeanA}, \code{MedA}, \code{MeanI}, \code{MedI}).}
 
-\item{lower_ci}{Optional names of the columns containing the lower confidence. If \code{NULL}, the function automatically detects and extracts them. Default is \code{NULL}.}
-
-\item{upper_ci}{Optional names of the columns containing the upper confidence. If \code{NULL}, the function automatically detects and extracts them. Default is \code{NULL}.}
-
 \item{point_color}{Color of the points. Default is \code{"blue"}.}
 
-\item{line_size}{Line width of the confidence interval bars. Default is \code{1}.}
+\item{line_size}{Line width of the CI bars. Default is \code{1}.}
 
 \item{point_size}{Size of the points. Default is \code{3}.}
 
@@ -32,19 +29,24 @@ para_plot_CI(para_data, group_vars, sp_cols = NULL, descriptor = NULL,
 \item{include_zeros}{Logical. If \code{FALSE}, zero values are excluded from the plot. Default is \code{TRUE}.}
 
 \item{separate_plots}{Logical. If \code{TRUE}, returns a list of plots (one per species). If \code{FALSE}, produces a faceted plot. Default is \code{FALSE}.}
+
+\item{save_fig}{Character string indicating the file format used to export the plot in the current working directory. Valid options are \code{"none"} (the plot is not saved), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"}, and \code{"svg"}.}
+
+\item{verbose}{Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.}
 }
 \value{
-A ggplot object or a list of ggplot objects representing the estimated values and their confidence intervals.
+A ggplot object or a list of ggplot objects representing the estimated values and their CIs.
 }
 \description{
-This function generates graphical representations of parasitological estimates (abundance, intensity, or prevalence) including their associated confidence intervals. It supports multiple input formats and automatically detects the response variable and confidence interval structure. The function allows flexible grouping, species filtering, and visualization either as faceted plots or separate panels.
-The function is designed to be compatible with outputs from different estimation functions within the package (e.g., \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}}). Automatic detection of confidence intervals ensures flexibility across workflows. Interpretation of graphical outputs remains the responsibility of the user.
+This function generates graphical representations of parasitological estimates (abundance, intensity, or prevalence) including their associated confidence intervals. It supports multiple input formats and automatically detects the response variable and CI structure. The function allows flexible grouping, species filtering, and visualization either as faceted plots or separate panels.
+The input must be the direct, unmodified output returned by one of the compatible CI functions (e.g., \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}}) to ensure proper automatic detection of CIs.
+Manually renamed, summarized, reshaped, or otherwise restructured tables are not supported, as the function relies on the original descriptor and CI columns to automatically identify the estimates and plot the associated uncertainty.
 It automatically detects:
 }
 \details{
 \itemize{
  \item The response variable to be plotted.
- \item The structure of confidence intervals, including:
+ \item The structure of CIs, including:
  \itemize{
    \item Separate columns (Lower_CI, Upper_CI)
    \item Method-specific intervals (e.g., exact or Blaker)
@@ -52,7 +54,10 @@ It automatically detects:
 }
 }
 
-When multiple grouping variables are provided in x_var, they are combined into a single factor for visualization. Confidence intervals are displayed as vertical error bars, and point estimates are overlaid. When multiple parasite taxa are present, results are displayed using faceting or as separate plots.
+Aggregation outputs contain multiple descriptors (e.g., VMR, mean crowding, patchiness, Poulin's D, Hoover index, and k). If descriptor is not specified, para_plot_CI() automatically plots the variance-to-mean ratio (VMR). To visualize any other aggregation index, the corresponding descriptor must be explicitly provided (e.g., descriptor = "poulin_D").
+
+When multiple grouping variables are provided in x_var, they are combined into a single factor for visualization. CIs are displayed as vertical error bars, and point estimates are overlaid. When multiple parasite taxa are present, results are displayed using faceting or as separate plots.
+Interpretation of graphical outputs remains the responsibility of the user.
 }
 \references{
 Bush, A.O., Lafferty, K.D., Lotz, J.M., Shostak, A.W. (1997). Parasitology meets ecology on its own terms:

@@ -5,7 +5,8 @@
 \title{Parasite prevalence estimation and confidence intervals}
 \usage{
 para_prevalence_CI(dataset, sp_cols, group_vars = NULL, decimal_places = 2,
- conf_level = 0.95, output_type = "proportion", combine_ci = FALSE, verbose = FALSE)
+ conf_level = 0.95,  ci_method = "wilson", output_type = "proportion",
+ combine_ci = FALSE, save_csv = FALSE, verbose = FALSE)
 }
 \arguments{
 \item{dataset}{Data frame with parasitological data.}
@@ -16,25 +17,28 @@ para_prevalence_CI(dataset, sp_cols, group_vars = NULL, decimal_places = 2,
 
 \item{decimal_places}{Number of decimal places to round the values. Default is \code{2}.}
 
-\item{conf_level}{Confidence level for interval estimation (e.g., \code{0.95} for 95\% confidence intervals).}
+\item{conf_level}{Confidence level for the interval estimation (e.g., \code{0.95} for 95\% CIs).}
+
+\item{ci_method}{Method used to estimate prevalence CIs. Options are \code{"wilson"} (Wilson score interval), \code{"exact"} (Clopper–Pearson exact interval), or \code{"blaker"} (Blaker exact interval). Default is \code{"wilson"}.}
 
 \item{output_type}{Format of the result: either \code{"proportion"} or \code{"percentage"}. Default is \code{"proportion"}.}
 
 \item{combine_ci}{Logical. If \code{TRUE}, the interval is expressed as a single column (min - max). If \code{FALSE}, the interval is split into separate lower and upper limit columns.}
 
-\item{verbose}{A logical value indicating if progress messages should be given. Default = \code{FALSE}}
+\item{save_csv}{Logical. If \code{TRUE}, the resulting table is automatically exported as a .CSV file to the current working directory. Default = \code{FALSE}.}
+
+\item{verbose}{Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.}
 }
 \value{
-A data frame containing prevalence estimates and confidence intervals for each parasite taxon, either globally or by group. The following variables are returned:
+A data frame containing prevalence estimates and CIs for each parasite taxon, either globally or by group. The following variables are returned:
 \itemize{
  \item \code{nH}: Number of hosts analyzed
  \item \code{nH_inf}: Number of infested hosts
  \item \code{prevalence}: Estimated prevalence
- \item \code{Lower_exact}: Lower bound of the exact (Clopper--Pearson) interval
- \item \code{Upper_exact}: Upper bound of the exact (Clopper--Pearson) interval
- \item \code{Lower_blaker}: Lower bound of the Blaker interval
- \item \code{Upper_blaker}: Upper bound of the Blaker interval
- \item \code{Observation}: Categorical description of the data context:
+  \item \code{Lower_<ci_method>}: Lower bound of the prevalence CI estimated using the method specified in \code{ci_method} (\code{"wilson"}, \code{"exact"}, or \code{"blaker"}).
+  \item \code{Upper_<ci_method>}: Upper bound of the prevalence CI estimated using the method specified in \code{ci_method} (\code{"wilson"}, \code{"exact"}, or \code{"blaker"}).
+  \item \code{CI_<ci_method>}: If \code{combine_ci = TRUE}, CI stored as a single column (\code{Lower_<ci_method> - Upper_<ci_method>}).
+  \item \code{Observation}: Categorical description of the data context:
        \itemize{
          \item \code{"Not analyzed"}: No valid observations are available for the given combination (all values are missing or the combination is absent in the dataset); therefore, no estimates can be computed.
          \item \code{"One host analyzed"}: Only a single host analyzed is available for the given combination; thus, no population-level inference is possible and statistical summary measures are not estimated.
@@ -45,7 +49,7 @@ A data frame containing prevalence estimates and confidence intervals for each p
 }
 }
 \description{
-Estimates parasite prevalence and corresponding confidence intervals from parasite abundance data, optionally stratified by grouping variables. Two types of confidence intervals are provided: exact binomial intervals and Blaker intervals, allowing robust inference across a wide range of sample sizes and prevalence values.
+Estimates parasite prevalence and corresponding confidence intervals from parasite abundance data, optionally stratified by grouping variables. Two types of CIs are provided: exact binomial intervals and Blaker intervals, allowing robust inference across a wide range of sample sizes and prevalence values.
 }
 \details{
 Prevalence is defined as the proportion of hosts infected with a given parasite taxon:
@@ -57,18 +61,18 @@ where:
  \item \eqn{nH_{inf}} nHinf  is the number of infected hosts (abundance > 0)
 }
 The function reshapes the dataset into long format and computes prevalence for each parasite taxon and grouping combination (if specified).
-Two types of confidence intervals are calculated:
+Two types of CIs are calculated:
 
 \itemize{
- \item \strong{Exact (Clopper–Pearson) interval}: This is an exact binomial confidence interval, conservative but valid for all sample sizes, especially small samples or extreme prevalence values.
+ \item \strong{Exact (Clopper–Pearson) interval}: This is an exact binomial CI, conservative but valid for all sample sizes, especially small samples or extreme prevalence values.
  \item \strong{Blaker interval}: This interval is also exact but less conservative than Clopper–Pearson, providing shorter intervals while maintaining correct coverage.
  }
 Statistical considerations:
 
 \itemize{
  \item Prevalence is a binomial proportion and can be estimated even for small sample sizes.
- \item However, when sample size is very small (e.g., \eqn{nH=1}), the estimate lacks precision and confidence intervals become uninformative.
- \item When no infected hosts are observed (\eqn{nH_{inf}=0}), prevalence is 0, and confidence intervals reflect uncertainty around zero.
+ \item However, when sample size is very small (e.g., \eqn{nH=1}), the estimate lacks precision and CIs become uninformative.
+ \item When no infected hosts are observed (\eqn{nH_{inf}=0}), prevalence is 0, and CIs reflect uncertainty around zero.
 }
 The interpretation of results, particularly under small sample sizes, remains the responsibility of the user.
 }
@@ -78,8 +82,10 @@ prevalence_CI <- para_prevalence_CI(para_data$dataset,
                                    group_vars = c("Site"),
                                    decimal_places = 2,
                                    conf_level = 0.95,
+                                   ci_method = "wilson",
                                    output_type = "proportion",
                                    combine_ci = TRUE,
+                                   save_csv = FALSE,
                                    verbose = TRUE)
 
 prevalence_CI

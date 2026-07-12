@@ -1,6 +1,6 @@
 #' Mean or median intensity estimation and confidence intervals
 #'
-#' This function calculates point estimates and confidence intervals (CIs) for parasite intensity, using either the mean or the median as a measure of central tendency. Confidence intervals are estimated via a non-parametric bootstrap approach based on resampling (permutations) of the observed data. Specifically, the function implements bias-corrected and accelerated (BCa) bootstrap intervals, which adjust for both bias and skewness in the bootstrap distribution. This approach does not assume a specific underlying distribution and is particularly robust for overdispersed and zero-inflated parasitological data.
+#' This function calculates point estimates and confidence intervals (CIs) for parasite intensity, using either the mean or the median as a measure of central tendency. CIs are estimated via a non-parametric bootstrap approach based on resampling (permutations) of the observed data. Specifically, the function implements bias-corrected and accelerated (BCa) bootstrap intervals, which adjust for both bias and skewness in the bootstrap distribution. This approach does not assume a specific underlying distribution and is particularly robust for overdispersed and zero-inflated parasitological data.
 #'
 #' Parasite intensity is defined as the number of individuals of a given parasite taxon per infested host. For each taxon, intensity metrics are calculated based only on hosts with parasite counts greater than zero. The function reshapes the dataset into long format and computes intensity statistics for each parasite taxon and grouping combination (if specified).
 #' The following are estimated:
@@ -18,13 +18,13 @@
 #'  \item Median intesity \code{MedI}: median number of parasites per infested host
 #' }
 #'
-#' Confidence intervals are estimated using a non-parametric bootstrap approach. Specifically, bias-corrected and accelerated (BCa) bootstrap intervals are computed by resampling the observed intensity values with replacement a specified number of times \code{perm}. This method adjusts for both bias and skewness in the bootstrap distribution.
-#' Statistical considerations: parasite intensity data are typically right-skewed and may exhibit high variability due to aggregation among hosts. The use of bootstrap methods allows robust estimation of confidence intervals without assuming normality. Mean intensity is sensitive to extreme values, whereas median intensity provides a more robust measure under highly skewed distributions. When the number of infested hosts is small, bootstrap confidence intervals may be unstable or wide, and results should be interpreted with caution. The interpretation of results remains the responsibility of the user.
+#' CIs are estimated using a non-parametric bootstrap approach. Specifically, BCa bootstrap intervals are computed by resampling the observed intensity values with replacement a specified number of times \code{perm}. This method adjusts for both bias and skewness in the bootstrap distribution.
+#' Statistical considerations: parasite intensity data are typically right-skewed and may exhibit high variability due to aggregation among hosts. The use of bootstrap methods allows robust estimation of confidence intervals without assuming normality. Mean intensity is sensitive to extreme values, whereas median intensity provides a more robust measure under highly skewed distributions. When the number of infested hosts is small, bootstrap CIs intervals may be unstable or wide, and results should be interpreted with caution. The interpretation of results remains the responsibility of the user.
 #'
 #' @usage
 #' para_intensity_CI(dataset, c_median = TRUE, sp_cols, group_vars = NULL,
-#'  perm = 2000, decimal_places = 2, combine_ci = FALSE,
-#'  conf_level = 0.95, verbose = FALSE)
+#'  perm = 2000, decimal_places = 2, ci_method= "bca", combine_ci = FALSE,
+#'  conf_level = 0.95, save_csv = FALSE, verbose = FALSE)
 #'
 #'
 #'
@@ -32,22 +32,24 @@
 #' @param c_median Logical. If \code{TRUE}, the results will include the median as a central tendency of measure; if \code{FALSE}, the results will include the mean of the data.
 #' @param sp_cols Vector with the names of the columns containing abundance of parasites (taxa) to calculate the parasitological descriptors.
 #' @param group_vars Vector with the names of categorical variables used to define groups (e.g., "Sex", "Site"). Default is \code{NULL}.
-#' @param perm Number of permutations to perform for confidence interval estimation. Default is \code{2000}.
+#' @param perm Number of permutations to perform for CIs estimation. Default is \code{2000}.
 #' @param decimal_places Number of decimal places to include in the calculation. Default is \code{2}.
+#' @param ci_method Method for bootstrap CIs. Options are \code{"bca"} (bias-corrected and accelerated) or \code{"perc"} (percentile). Default = \code{"bca"}.
 #' @param combine_ci Logical. If \code{TRUE}, the interval is expressed as a single column (min - max). If \code{FALSE}, the interval is split into separate lower and upper limit columns
-#' @param conf_level Confidence level for interval estimation (e.g., 0.95 for 95\% confidence intervals).
-#' @param verbose A logical value indicating if progress messages should be given.
+#' @param conf_level Confidence level for the interval estimation (e.g., \code{0.95} for 95\% CIs).
+#' @param save_csv Logical. If \code{TRUE}, the resulting table is automatically exported as a .CSV file to the current working directory. Default = \code{FALSE}.
+#' @param verbose Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.
 #'
-#' @return A data frame containing abundance estimates and confidence intervals for each parasite taxon, either globally or by group. The following variables are returned:
+#' @return A data frame containing abundance estimates and CIs for each parasite taxon, either globally or by group. The following variables are returned:
 #' \itemize{
 #'   \item \code{nH}: Number of hosts analyzed
 #'   \item \code{nH_inf}: Number of infected hosts
 #'   \item \code{A}: Total parasite abundance
 #'   \item \code{MeanA}:Mean parasite intensity
 #'   \item \code{MedA}: Median parasite intensity
-#'   \item \code{Lower_CI}: Lower bound of the bootstrap confidence interval
-#'   \item \code{Upper_CI}: Upper bound of the bootstrap confidence interval
-#'   \item \code{CI}: If \code{combine_ci = TRUE}, confidence interval expressed are store as a single column (Lower_CI - Upper_CI)
+#'   \item \code{Lower_<ci_method>}: Lower bound of the CI estimated using the method specified in \code{ci_method} (\code{"bca"} or \code{"perc"}).
+#'   \item \code{Upper_<ci_method>}: Upper bound of the CI estimated using the method specified in \code{ci_method} (\code{"bca"} or \code{"perc"}).
+#'   \item \code{CI_<ci_method>}: If \code{combine_ci = TRUE}, CI stored as a single column (\code{Lower_<ci_method> - Upper_<ci_method>}).
 #'   \item \code{Observation}: Categorical description of the data context:
 #'        \itemize{
 #'          \item \code{"Not analyzed"}: No valid observations are available for the given combination (all values are missing or the combination is absent in the dataset); therefore, no estimates can be computed.
@@ -64,8 +66,10 @@
 #'                                sp_cols =  c("Sp1"),
 #'                                group_vars = c("Site"),
 #'                                decimal_places = 2,
+#'                                ci_method = "bca",
 #'                                conf_level = 0.95,
 #'                                combine_ci = TRUE,
+#'                                save_csv = FALSE,
 #'                                verbose = TRUE)
 #'med_int_CI
 #'
@@ -75,8 +79,10 @@
 #'                                 sp_cols =  c("Sp1"),
 #'                                 group_vars = c("Site"),
 #'                                 decimal_places = 2,
+#'                                 ci_method = "bca",
 #'                                 conf_level = 0.95,
 #'                                 combine_ci = TRUE,
+#'                                 save_csv = FALSE,
 #'                                 verbose = TRUE)
 #'mean_int_CI
 #'
@@ -92,8 +98,9 @@
 #' @export
 
 para_intensity_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NULL,
-                              perm = 2000, decimal_places = 2, combine_ci = FALSE,
-                              conf_level = 0.95, verbose = FALSE){
+                              perm = 2000, decimal_places = 2, ci_method = "bca",
+                              combine_ci = FALSE, conf_level = 0.95,
+                              save_csv = FALSE, verbose = FALSE){
 
   Intensity <- NA
   CI <- NA
@@ -104,10 +111,12 @@ para_intensity_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NU
   A <- NA
   Sp <- NA
   boot_result <- NA
-  bca_conf_interval <- NA
+  conf_interval <- NA
   Lower_CI <- NA
   Upper_CI <- NA
   Observation <- NA
+  current_date<-NA
+  file_name<-NA
 
   if (verbose) message("Checking function arguments...")
 
@@ -120,6 +129,9 @@ para_intensity_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NU
   }
   if (!is.null(group_vars) && !all(group_vars %in% colnames(dataset))) {
     stop("Some of the specified categorical variables do not exist in the dataset.")
+  }
+  if (!(ci_method %in% c("bca", "perc"))) {
+    stop("Invalid ci_method select. Choose between \"bca\" or \"perc\"")
   }
 
   # Función bootstrap (solo positivos)
@@ -170,24 +182,45 @@ para_intensity_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NU
           .groups = "drop"
         ),
       by = c(group_vars, "Sp")
-    ) %>%
+    )
+  if(ci_method == "percent"){
+    intensity_results <- intensity_results %>%
     dplyr::rowwise() %>%
     dplyr::mutate(
-      bca_conf_interval = list(
+      conf_interval = list(
         tryCatch(
-          suppressWarnings(boot::boot.ci(boot_result, type = "bca")),
+          suppressWarnings(boot::boot.ci(boot_result, type = ci_method)),
           error = function(e) NULL
         )
       ),
-      Lower_CI = ifelse(!is.null(bca_conf_interval),
-                        round(bca_conf_interval$bca[4], decimal_places),
+      Lower_CI = ifelse(!is.null(conf_interval) && !is.null(conf_interval$percent),
+                        round(conf_interval$percent[4], decimal_places),
                         NA_real_),
-      Upper_CI = ifelse(!is.null(bca_conf_interval),
-                        round(bca_conf_interval$bca[5], decimal_places),
+      Upper_CI = ifelse(!is.null(conf_interval) && !is.null(conf_interval$percent),
+                        round(conf_interval$percent[5], decimal_places),
                         NA_real_)
     ) %>%
     dplyr::ungroup()
-
+  }
+  if(ci_method == "bca"){
+    intensity_results <- intensity_results %>%
+    dplyr::rowwise() %>%
+      dplyr::mutate(
+        conf_interval = list(
+          tryCatch(
+            suppressWarnings(boot::boot.ci(boot_result, type = ci_method)),
+            error = function(e) NULL
+          )
+        ),
+        Lower_CI = ifelse(!is.null(conf_interval),
+                          round(conf_interval$bca[4], decimal_places),
+                          NA_real_),
+        Upper_CI = ifelse(!is.null(conf_interval),
+                          round(conf_interval$bca[5], decimal_places),
+                          NA_real_)
+      ) %>%
+      dplyr::ungroup()
+  }
   # Observaciones (alineadas con abundance)
   intensity_results <- intensity_results %>%
     dplyr::mutate(
@@ -229,10 +262,18 @@ para_intensity_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NU
       ) %>%
       dplyr::select(dplyr::all_of(group_vars), Sp, nH, nH_inf, A,
                     MeanI, MedI, CI, Observation)
+
+    intensity_results <- intensity_results %>%
+      dplyr::rename( !! paste("CI", ci_method, sep="_") := CI)
+
   } else {
     intensity_results <- intensity_results %>%
       dplyr::select(dplyr::all_of(group_vars), Sp, nH, nH_inf, A,
                     MeanI, MedI, Lower_CI, Upper_CI, Observation)
+
+    intensity_results <- intensity_results %>%
+      dplyr::rename(!! paste("Lower", ci_method, sep="_") := Lower_CI,
+                    !! paste("Upper", ci_method, sep="_") := Upper_CI)
   }
 
   # Selección final
@@ -242,6 +283,12 @@ para_intensity_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NU
     intensity_results <- intensity_results %>% dplyr::select(-MedI)
   }
   if (verbose) message("Calculation completed")
+  if (save_csv){
+    current_date <- Sys.Date()
+    file_name <- paste0("intensity_results_", current_date, ".csv")
+    readr::write_csv(intensity_results, file_name)
+    if (verbose) message(".CSV file created in current working directory")
+  }
   return(intensity_results)
 }
 

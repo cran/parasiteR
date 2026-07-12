@@ -1,12 +1,13 @@
 #' Visualization of parasitological descriptor with confidence intervals
 #'
-#' This function generates graphical representations of parasitological estimates (abundance, intensity, or prevalence) including their associated confidence intervals. It supports multiple input formats and automatically detects the response variable and confidence interval structure. The function allows flexible grouping, species filtering, and visualization either as faceted plots or separate panels.
-#' The function is designed to be compatible with outputs from different estimation functions within the package (e.g., \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}}). Automatic detection of confidence intervals ensures flexibility across workflows. Interpretation of graphical outputs remains the responsibility of the user.
+#' This function generates graphical representations of parasitological estimates (abundance, intensity, or prevalence) including their associated confidence intervals. It supports multiple input formats and automatically detects the response variable and CI structure. The function allows flexible grouping, species filtering, and visualization either as faceted plots or separate panels.
+#' The input must be the direct, unmodified output returned by one of the compatible CI functions (e.g., \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}}) to ensure proper automatic detection of CIs.
+#' Manually renamed, summarized, reshaped, or otherwise restructured tables are not supported, as the function relies on the original descriptor and CI columns to automatically identify the estimates and plot the associated uncertainty.
 #' It automatically detects:
 #'
 #' \itemize{
 #'  \item The response variable to be plotted.
-#'  \item The structure of confidence intervals, including:
+#'  \item The structure of CIs, including:
 #'  \itemize{
 #'    \item Separate columns (Lower_CI, Upper_CI)
 #'    \item Method-specific intervals (e.g., exact or Blaker)
@@ -14,28 +15,33 @@
 #' }
 #' }
 #'
-#' When multiple grouping variables are provided in x_var, they are combined into a single factor for visualization. Confidence intervals are displayed as vertical error bars, and point estimates are overlaid. When multiple parasite taxa are present, results are displayed using faceting or as separate plots.
+#' Aggregation outputs contain multiple descriptors (e.g., VMR, mean crowding, patchiness, Poulin's D, Hoover index, and k). If descriptor is not specified, para_plot_CI() automatically plots the variance-to-mean ratio (VMR). To visualize any other aggregation index, the corresponding descriptor must be explicitly provided (e.g., descriptor = "poulin_D").
+#'
+#' When multiple grouping variables are provided in x_var, they are combined into a single factor for visualization. CIs are displayed as vertical error bars, and point estimates are overlaid. When multiple parasite taxa are present, results are displayed using faceting or as separate plots.
+#' Interpretation of graphical outputs remains the responsibility of the user.
+#'
 #' @usage
-#' para_plot_CI(para_data, group_vars, sp_cols = NULL, descriptor = NULL,
-#'  lower_ci = NULL, upper_ci = NULL, point_color = "blue", line_size = 1,
-#'  point_size = 3, n_cols = 1, include_zeros = TRUE, separate_plots = FALSE)
+#' para_plot_CI(para_df, group_vars, sp_cols = NULL, descriptor = NULL,
+#'  point_color = "blue", line_size = 1, point_size = 3, n_cols = 1,
+#'  include_zeros = TRUE, separate_plots = FALSE, save_fig = "none",
+#'  verbose = FALSE)
 #'
 #' @importFrom rlang := .data
 #'
-#' @param para_data Data frame containing parasitological descriptors and confidence intervals estimated with one of the following functions: \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}}.
+#' @param para_df Data frame returned directly and without modification of the following functions: \code{\link[parasiteR]{para_abundance_CI}}, \code{\link[parasiteR]{para_intensity_CI}}, \code{\link[parasiteR]{para_prevalence_CI}} or \code{\link[parasiteR]{para_aggregation_CI}}.
 #' @param group_vars Character vector specifying the variable(s) to be used on the x-axis. Multiple variables will be combined.
 #' @param sp_cols Optional vector of parasite taxa to include in the plot. Default is \code{NULL} (all taxa are included).
 #' @param descriptor Name of the variable to be plotted on the y-axis. If \code{NULL}, the function automatically detects a suitable variable (e.g., \code{prevalence}, \code{MeanA}, \code{MedA}, \code{MeanI}, \code{MedI}).
-#' @param lower_ci Optional names of the columns containing the lower confidence. If \code{NULL}, the function automatically detects and extracts them. Default is \code{NULL}.
-#' @param upper_ci Optional names of the columns containing the upper confidence. If \code{NULL}, the function automatically detects and extracts them. Default is \code{NULL}.
 #' @param point_color Color of the points. Default is \code{"blue"}.
-#' @param line_size Line width of the confidence interval bars. Default is \code{1}.
+#' @param line_size Line width of the CI bars. Default is \code{1}.
 #' @param point_size Size of the points. Default is \code{3}.
 #' @param n_cols Number of columns used in faceted plots. Default is \code{1}.
 #' @param include_zeros Logical. If \code{FALSE}, zero values are excluded from the plot. Default is \code{TRUE}.
 #' @param separate_plots Logical. If \code{TRUE}, returns a list of plots (one per species). If \code{FALSE}, produces a faceted plot. Default is \code{FALSE}.
-#'
-#' @return A ggplot object or a list of ggplot objects representing the estimated values and their confidence intervals.
+#' @param save_fig  Character string indicating the file format used to export the plot in the current working directory. Valid options are \code{"none"} (the plot is not saved), \code{"pdf"}, \code{"jpeg"}, \code{"tiff"}, and \code{"svg"}.
+#' @param verbose Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.
+
+#' @return A ggplot object or a list of ggplot objects representing the estimated values and their CIs.
 #' @references
 #' Bush, A.O., Lafferty, K.D., Lotz, J.M., Shostak, A.W. (1997). Parasitology meets ecology on its own terms:
 #' Margolis revisited. \emph{Journal of Parasitology}, 83(4), 575–583.
@@ -47,11 +53,10 @@
 #'
 #' @export
 
-para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
-                         descriptor = NULL, lower_ci = NULL, upper_ci = NULL,
-                           point_color = "blue", line_size = 1, point_size = 3,
-                           n_cols = 1, include_zeros = TRUE,
-                           separate_plots = FALSE){
+para_plot_CI <- function(para_df, group_vars, sp_cols = NULL, descriptor = NULL,
+                         point_color = "blue", line_size = 1, point_size = 3,
+                        n_cols = 1, include_zeros = TRUE, separate_plots = FALSE,
+                        save_fig= "none", verbose = FALSE){
 
     MeanA<-NA
     MeanI<-NA
@@ -59,25 +64,75 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
     MedI<-NA
     prevalence<-NA
     .data<-NA
-    Lower_CI<-NA
+
+    Lower_bca<-NA
+    Lower_perc<-NA
+    Upper_bca<-NA
+    Upper_perc<-NA
+
+    Lower_wilson<-NA
+    Lower_exact<-NA
     Lower_blaker<-NA
-    Upper_CI<-NA
+    Upper_wilson<-NA
+    Upper_exact<-NA
     Upper_blaker<-NA
+    Lower_CI<-NA
+    Upper_CI<-NA
+
     Sp<-NA
     CI<-NA
     CI_exact<-NA
     CI_blaker<-NA
+    CI_wilson<-NA
+    CI_bca<-NA
+    CI_perc<-NA
+
+    VMR <- NA
+    mean_crowding <- NA
+    patchiness <- NA
+    poulin_D <- NA
+    hoover <- NA
+    k <- NA
+    Lower_VMI <- NA
+    Upper_VMR <- NA
+    Lower_MC <- NA
+    Upper_MC <- NA
+    Lower_patch <- NA
+    Upper_patch <- NA
+    Lower_D <- NA
+    Upper_D <- NA
+    Lower_H <- NA
+    Upper_H <- NA
+    Lower_k <- NA
+    Upper_k <- NA
+    CI_VMR <- NA
+    CI_MC <- NA
+    CI_patch <- NA
+    CI_D <- NA
+    CI_H <- NA
+    CI_k <- NA
+    current_date<-NA
+    file_name<-NA
 
 
     # ---------------------------
     # 1. Detectar variable Y
     # ---------------------------
     if (is.null(descriptor)) {
-      if ("MeanA" %in% colnames(para_data)) descriptor <- "MeanA"
-      else if ("MedA" %in% colnames(para_data)) descriptor <- "MedA"
-      else if ("MeanI" %in% colnames(para_data)) descriptor <- "MeanI"
-      else if ("MedI" %in% colnames(para_data)) descriptor <- "MedI"
-      else if ("prevalence" %in% colnames(para_data)) descriptor <- "prevalence"
+      if ("MeanA" %in% colnames(para_df)) descriptor <- "MeanA"
+      else if ("MedA" %in% colnames(para_df)) descriptor <- "MedA"
+      else if ("MeanI" %in% colnames(para_df)) descriptor <- "MeanI"
+      else if ("MedI" %in% colnames(para_df)) descriptor <- "MedI"
+      else if ("prevalence" %in% colnames(para_df)) descriptor <- "prevalence"
+      else if ("VMR" %in% colnames(para_df)) {
+        descriptor <- "VMR"
+        warning("Aggregation data detected. 'VMR' was selected by default. To plot another aggregation index, specify the 'descriptor' argument (e.g., descriptor = 'poulin_D').")
+      }
+      ##else if ("mean_crowding" %in% colnames(para_df)) descriptor <- "mean_crowding"
+      ##else if ("patchiness" %in% colnames(para_df)) descriptor <- "patchiness"
+      ##else if ("poulin_D" %in% colnames(para_df)) descriptor <- "poulin_D"
+      ##else if ("hoover" %in% colnames(para_df)) descriptor <- "hoover"
+      ##else if ("k" %in% colnames(para_df)) descriptor <- "k"
       else stop("No valid response variable found.")
     }
 
@@ -85,7 +140,7 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
     # 2. Filtrar especies
     # ---------------------------
     if (!is.null(sp_cols)) {
-      para_data <- para_data %>%
+      para_df <- para_df %>%
         dplyr::filter(Sp %in% sp_cols)
     }
 
@@ -94,64 +149,47 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
     # ---------------------------
 
     # Caso 1: CI ya separadas estándar
-    if (all(c("Lower_CI", "Upper_CI") %in% colnames(para_data))) {
-      lower_ci <- "Lower_CI"
-      upper_ci <- "Upper_CI"
+    if (any(grepl("(Lower|Upper)", colnames(para_df)))) {
+      if (all(!(grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Lower", colnames(para_df)))))
+      {
+        lower_ci <- colnames(para_df)[grepl("Lower", colnames(para_df))]
+      }
+      else{lower_ci <- colnames(para_df)[grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Lower", colnames(para_df))]}
 
-      # Caso 2: exact
-    } else if (all(c("Lower_exact", "Upper_exact") %in% colnames(para_data))) {
-      lower_ci <- "Lower_exact"
-      upper_ci <- "Upper_exact"
+      if (all(!(grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Upper", colnames(para_df)))))
+      {
+        upper_ci <- colnames(para_df)[grepl("Upper", colnames(para_df))]
+      }
+      else{upper_ci <- colnames(para_df)[grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Upper", colnames(para_df))]}
 
-      # Caso 3: blaker
-    } else if (all(c("Lower_blaker", "Upper_blaker") %in% colnames(para_data))) {
-      lower_ci <- "Lower_blaker"
-      upper_ci <- "Upper_blaker"
+    # Caso 2: CI combinada estándar
+    } else if (any(grepl("CI", colnames(para_df)))) {
 
-      # Caso 4: CI combinada estándar
-    } else if ("CI" %in% colnames(para_data)) {
+      if (descriptor == "VMR") s<-colnames(para_df)[grepl("vmr_CI_", colnames(para_df))]
+      else if (descriptor == "mean_crowding") s<-colnames(para_df)[grepl("mc_CI_", colnames(para_df))]
+      else if (descriptor == "patchiness") s<-colnames(para_df)[grepl("patch_CI_", colnames(para_df))]
+      else if (descriptor == "poulin_D") s<-colnames(para_df)[grepl("d_CI_", colnames(para_df))]
+      else if (descriptor == "hoover") s<-colnames(para_df)[grepl("h_CI_", colnames(para_df))]
+      else if (descriptor == "k") s<-colnames(para_df)[grepl("k_CI_", colnames(para_df))]
+      else {s<-colnames(para_df)[grepl("CI_", colnames(para_df))]}
 
-      para_data <- para_data %>%
-        tidyr::separate(CI,
-                        into = c("Lower_CI", "Upper_CI"),
+        para_df <- para_df %>%
+        tidyr::separate(s,
+                        into = c(paste0("Lower_",sub("CI_", "", s)),
+                                 paste0("Upper_",sub("CI_", "", s))),
                         sep = " - ",
                         convert = TRUE)
 
-      lower_ci <- "Lower_CI"
-      upper_ci <- "Upper_CI"
-
-      # Caso 5: CI exact combinada
-    } else if ("CI_exact" %in% colnames(para_data)) {
-
-      para_data <- para_data %>%
-        tidyr::separate(CI_exact,
-                        into = c("Lower_CI", "Upper_CI"),
-                        sep = " - ",
-                        convert = TRUE)
-
-      lower_ci <- "Lower_CI"
-      upper_ci <- "Upper_CI"
-
-      # Caso 6: CI blaker combinada
-    } else if ("CI_blaker" %in% colnames(para_data)) {
-
-      para_data <- para_data %>%
-        tidyr::separate(CI_blaker,
-                        into = c("Lower_CI", "Upper_CI"),
-                        sep = " - ",
-                        convert = TRUE)
-
-      lower_ci <- "Lower_CI"
-      upper_ci <- "Upper_CI"
-
-    } else {
+      lower_ci <- paste0("Lower_",sub("CI_", "", s))
+      upper_ci <- paste0("Upper_",sub("CI_", "", s))
+      }else{
       stop("No valid confidence interval columns found.")
     }
 
     # ---------------------------
     # 4. Convertir a numérico
     # ---------------------------
-    para_data <- para_data %>%
+    para_df <- para_df %>%
       dplyr::mutate(
         !!descriptor := as.numeric(.data[[descriptor]]),
         Lower_CI = as.numeric(.data[[lower_ci]]),
@@ -161,21 +199,21 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
     # ---------------------------
     # 5. Filtrar NA
     # ---------------------------
-    para_data <- para_data %>%
+    para_df <- para_df %>%
       dplyr::filter(!is.na(.data[[descriptor]]))
 
     # ---------------------------
     # 6. Filtrar ceros
     # ---------------------------
     if (!include_zeros) {
-      para_data <- para_data %>%
+      para_df <- para_df %>%
         dplyr::filter(.data[[descriptor]] > 0)
     }
 
     # ---------------------------
     # 7. Chequeo
     # ---------------------------
-    if (nrow(para_data) == 0) {
+    if (nrow(para_df) == 0) {
       stop("No data available to plot after filtering.")
     }
 
@@ -183,7 +221,7 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
     # 8. Crear variable X
     # ---------------------------
     if (length(group_vars) > 1) {
-      para_data <- para_data %>%
+      para_df <- para_df %>%
         dplyr::mutate(
           X_combined = interaction(!!!dplyr::syms(group_vars), sep = " - ")
         )
@@ -203,10 +241,16 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
       descriptor == "MedA" ~ "Median abundance and CI",
       descriptor == "MeanI" ~ "Mean intensity and CI",
       descriptor == "MedI" ~ "Median intensity and CI",
+      descriptor == "VMR" ~ "Variance-to-mean ratio and CI",
+      descriptor == "mean_crowding" ~ "Mean crowding and CI",
+      descriptor == "patchiness" ~ "Patchiness and CI",
+      descriptor == "poulin_D" ~ "Poulin's D and CI",
+      descriptor == "hoover" ~ "Hoover index and CI",
+      descriptor == "k" ~ "Negative binomial k and CI",
       TRUE ~ descriptor
     )
 
-    n_sp <- length(unique(para_data$Sp))
+    n_sp <- length(unique(para_df$Sp))
 
     # ---------------------------
     # 10. Función base
@@ -241,20 +285,62 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
     # 11. Una sola especie
     # ---------------------------
     if (n_sp == 1) {
-      return(make_plot(para_data))
+      para_plot <- make_plot(para_df)
+      if (verbose) message("Calculation completed")
+      if (save_fig!="none"){
+        if (save_fig %in% c("jpeg","pdf","tiff","svg")){
+          current_date <- Sys.Date()
+          file_name <- paste0("para_plot_CI_", current_date, ".", save_fig)
+          ggplot2::ggsave(
+            filename = file_name,
+            plot = para_plot,
+            width = 15,
+            height = 10,
+            units = "cm",
+            dpi = 300
+          )
+          if (verbose) {message("Plot saved in current working directory")}
+        }
+        else{stop("Invalid image format selected. Please check save_fig parameter.")}
+      }
+      return(para_plot)
     }
 
     # ---------------------------
     # 12. Múltiples especies
     # ---------------------------
     if (separate_plots) {
-      return(split(para_data, para_data$Sp) %>%
-               lapply(make_plot))
+
+      para_plot <- split(para_df, para_df$Sp) %>% lapply(make_plot)
+      if (verbose) {message("Calculation completed")}
+      for (item in seq_along(para_plot))
+      {
+        if (save_fig!="none"){
+          message("PLOTEANDO")
+          if (save_fig %in% c("jpeg","pdf","tiff","svg")){
+            current_date <- Sys.Date()
+            file_name <- paste0("para_plot_CI_", item, "_", current_date, ".", save_fig)
+            ggplot2::ggsave(
+              filename = file_name,
+              plot = para_plot[item],
+              width = 15,
+              height = 10,
+              units = "cm",
+              dpi = 300
+            )
+            if (verbose) {
+              m<-paste0("Plot ", item, " saved in current working directory")
+              message(m)}
+          }
+          else{stop("Invalid image format selected. Please check save_fig parameter.")}
+        }
+      }
+      return(para_plot)
     }
 
     # Facet
-    plot <- ggplot2::ggplot(
-      para_data,
+    para_plot <- ggplot2::ggplot(
+      para_df,
       ggplot2::aes(x = .data[[x_plot]], y = .data[[descriptor]])
     ) +
       ggplot2::geom_errorbar(
@@ -278,5 +364,23 @@ para_plot_CI <- function(para_data, group_vars, sp_cols = NULL,
         y = y_label
       )
 
-    return(plot)
+    if (verbose) {message("Calculation completed")}
+
+    if (save_fig!="none"){
+      if (save_fig %in% c("jpeg","pdf","tiff","svg")){
+        current_date <- Sys.Date()
+        file_name <- paste0("para_plot_CI_", current_date, ".", save_fig)
+        ggplot2::ggsave(
+          filename = file_name,
+          plot = para_plot,
+          width = 15,
+          height = 10,
+          units = "cm",
+          dpi = 300
+        )
+        if (verbose) {message("Plot saved in current working directory")}
+      }
+      else{stop("Invalid image format selected. Please check save_fig parameter.")}
+    }
+    return(para_plot)
   }

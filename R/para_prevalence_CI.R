@@ -1,6 +1,6 @@
 #' Parasite prevalence estimation and confidence intervals
 #'
-#' Estimates parasite prevalence and corresponding confidence intervals from parasite abundance data, optionally stratified by grouping variables. Two types of confidence intervals are provided: exact binomial intervals and Blaker intervals, allowing robust inference across a wide range of sample sizes and prevalence values.
+#' Estimates parasite prevalence and corresponding confidence intervals from parasite abundance data, optionally stratified by grouping variables. Two types of CIs are provided: exact binomial intervals and Blaker intervals, allowing robust inference across a wide range of sample sizes and prevalence values.
 #'
 #' Prevalence is defined as the proportion of hosts infected with a given parasite taxon:
 #' \deqn{P = \frac{nH_{inf}}{nH}}
@@ -11,43 +11,45 @@
 #'  \item \eqn{nH_{inf}} nHinf  is the number of infected hosts (abundance > 0)
 #' }
 #' The function reshapes the dataset into long format and computes prevalence for each parasite taxon and grouping combination (if specified).
-#' Two types of confidence intervals are calculated:
+#' Two types of CIs are calculated:
 #'
 #' \itemize{
-#'  \item \strong{Exact (Clopper–Pearson) interval}: This is an exact binomial confidence interval, conservative but valid for all sample sizes, especially small samples or extreme prevalence values.
+#'  \item \strong{Exact (Clopper–Pearson) interval}: This is an exact binomial CI, conservative but valid for all sample sizes, especially small samples or extreme prevalence values.
 #'  \item \strong{Blaker interval}: This interval is also exact but less conservative than Clopper–Pearson, providing shorter intervals while maintaining correct coverage.
 #'  }
 #' Statistical considerations:
 #'
 #' \itemize{
 #'  \item Prevalence is a binomial proportion and can be estimated even for small sample sizes.
-#'  \item However, when sample size is very small (e.g., \eqn{nH=1}), the estimate lacks precision and confidence intervals become uninformative.
-#'  \item When no infected hosts are observed (\eqn{nH_{inf}=0}), prevalence is 0, and confidence intervals reflect uncertainty around zero.
+#'  \item However, when sample size is very small (e.g., \eqn{nH=1}), the estimate lacks precision and CIs become uninformative.
+#'  \item When no infected hosts are observed (\eqn{nH_{inf}=0}), prevalence is 0, and CIs reflect uncertainty around zero.
 #' }
 #' The interpretation of results, particularly under small sample sizes, remains the responsibility of the user.
 #' @usage
 #' para_prevalence_CI(dataset, sp_cols, group_vars = NULL, decimal_places = 2,
-#'  conf_level = 0.95, output_type = "proportion", combine_ci = FALSE, verbose = FALSE)
+#'  conf_level = 0.95,  ci_method = "wilson", output_type = "proportion",
+#'  combine_ci = FALSE, save_csv = FALSE, verbose = FALSE)
 #'
 #' @param dataset Data frame with parasitological data.
 #' @param sp_cols Vector with the names of the columns containing abundance of parasites (taxa) to calculate the parasitological descriptors.
 #' @param group_vars Vector with the names of categorical variables used to define groups (e.g., "Sex", "Site"). Default is \code{NULL}.
 #' @param decimal_places Number of decimal places to round the values. Default is \code{2}.
-#' @param conf_level Confidence level for interval estimation (e.g., \code{0.95} for 95\% confidence intervals).
+#' @param conf_level Confidence level for the interval estimation (e.g., \code{0.95} for 95\% CIs).
+#' @param ci_method Method used to estimate prevalence CIs. Options are \code{"wilson"} (Wilson score interval), \code{"exact"} (Clopper–Pearson exact interval), or \code{"blaker"} (Blaker exact interval). Default is \code{"wilson"}.
 #' @param output_type Format of the result: either \code{"proportion"} or \code{"percentage"}. Default is \code{"proportion"}.
 #' @param combine_ci Logical. If \code{TRUE}, the interval is expressed as a single column (min - max). If \code{FALSE}, the interval is split into separate lower and upper limit columns.
-#' @param verbose A logical value indicating if progress messages should be given. Default = \code{FALSE}
+#' @param save_csv Logical. If \code{TRUE}, the resulting table is automatically exported as a .CSV file to the current working directory. Default = \code{FALSE}.
+#' @param verbose Logical. If \code{TRUE}, progress messages should be given. Default = \code{FALSE}.
 #'
-#' @return A data frame containing prevalence estimates and confidence intervals for each parasite taxon, either globally or by group. The following variables are returned:
+#' @return A data frame containing prevalence estimates and CIs for each parasite taxon, either globally or by group. The following variables are returned:
 #' \itemize{
 #'  \item \code{nH}: Number of hosts analyzed
 #'  \item \code{nH_inf}: Number of infested hosts
 #'  \item \code{prevalence}: Estimated prevalence
-#'  \item \code{Lower_exact}: Lower bound of the exact (Clopper--Pearson) interval
-#'  \item \code{Upper_exact}: Upper bound of the exact (Clopper--Pearson) interval
-#'  \item \code{Lower_blaker}: Lower bound of the Blaker interval
-#'  \item \code{Upper_blaker}: Upper bound of the Blaker interval
-#'  \item \code{Observation}: Categorical description of the data context:
+#'   \item \code{Lower_<ci_method>}: Lower bound of the prevalence CI estimated using the method specified in \code{ci_method} (\code{"wilson"}, \code{"exact"}, or \code{"blaker"}).
+#'   \item \code{Upper_<ci_method>}: Upper bound of the prevalence CI estimated using the method specified in \code{ci_method} (\code{"wilson"}, \code{"exact"}, or \code{"blaker"}).
+#'   \item \code{CI_<ci_method>}: If \code{combine_ci = TRUE}, CI stored as a single column (\code{Lower_<ci_method> - Upper_<ci_method>}).
+#'   \item \code{Observation}: Categorical description of the data context:
 #'        \itemize{
 #'          \item \code{"Not analyzed"}: No valid observations are available for the given combination (all values are missing or the combination is absent in the dataset); therefore, no estimates can be computed.
 #'          \item \code{"One host analyzed"}: Only a single host analyzed is available for the given combination; thus, no population-level inference is possible and statistical summary measures are not estimated.
@@ -63,8 +65,10 @@
 #'                                    group_vars = c("Site"),
 #'                                    decimal_places = 2,
 #'                                    conf_level = 0.95,
+#'                                    ci_method = "wilson",
 #'                                    output_type = "proportion",
 #'                                    combine_ci = TRUE,
+#'                                    save_csv = FALSE,
 #'                                    verbose = TRUE)
 #'
 #'prevalence_CI
@@ -82,7 +86,8 @@
 #' @export
 
 para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_places = 2,
-                            conf_level = 0.95, output_type = "proportion", combine_ci = FALSE, verbose = FALSE) {
+                               conf_level = 0.95, ci_method = "wilson", output_type = "proportion",
+                               combine_ci = FALSE, save_csv = FALSE, verbose = FALSE) {
 
   Abund<-NA
   data_long<-NA
@@ -90,13 +95,12 @@ para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_plac
   nH<-NA
   prevalence<-NA
   nH_inf<-NA
-  Lower_blaker<-NA
-  Upper_blaker<-NA
+  Lower<-NA
+  Upper<-NA
   Observation<-NA
-  Lower_exact<-NA
-  Upper_exact<-NA
-  CI_exact<-NA
-  CI_blaker<-NA
+  CI<-NA
+  current_date<-NA
+  file_name<-NA
 
   if (verbose) message("Checking arguments...")
 
@@ -111,6 +115,10 @@ para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_plac
 
   if (!is.null(group_vars) && !all(group_vars %in% colnames(dataset))) {
     stop("Some grouping variables do not exist in the dataset.")
+  }
+
+  if (!(ci_method %in% c("wilson", "exact", "blaker"))) {
+    stop("Invalid ci_method select. Choose between \"wilson\", \"exact\" or \"blaker\"")
   }
 
 
@@ -140,33 +148,59 @@ para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_plac
     )
 
 
-# Intervalos de confianza
+  # Intervalos de confianza
+
+  if(ci_method == "blaker"){
   prev_results <- prev_results %>%
     dplyr::rowwise() %>%
     dplyr::mutate(
-      Lower_exact = ifelse(nH > 1,
-                           stats::binom.test(nH_inf, nH, conf.level = conf_level)$conf.int[1],
-                           NA_real_),
-      Upper_exact = ifelse(nH > 1,
-                           stats::binom.test(nH_inf, nH, conf.level = conf_level)$conf.int[2],
-                           NA_real_),
-      Lower_blaker = ifelse(nH > 1,
+
+      Lower = ifelse(nH > 1,
                             BlakerCI::binom.blaker.limits(nH_inf, nH, level = conf_level)[1],
                             NA_real_),
-      Upper_blaker = ifelse(nH > 1,
+      Upper = ifelse(nH > 1,
                             BlakerCI::binom.blaker.limits(nH_inf, nH, level = conf_level)[2],
                             NA_real_)
     ) %>%
     dplyr::ungroup()
+  }
+
+  if(ci_method == "exact"){
+    prev_results <- prev_results %>%
+      dplyr::rowwise() %>%
+      dplyr::mutate(
+
+        Lower = ifelse(nH > 1,
+                             stats::binom.test(nH_inf, nH, conf.level = conf_level)$conf.int[1],
+                             NA_real_),
+        Upper = ifelse(nH > 1,
+                             stats::binom.test(nH_inf, nH, conf.level = conf_level)$conf.int[2],
+                             NA_real_),
+      ) %>%
+      dplyr::ungroup()
+  }
+
+  if(ci_method == "wilson"){
+    prev_results <- prev_results %>%
+      dplyr::rowwise() %>%
+      dplyr::mutate(
+
+        Lower = ifelse(nH > 1,
+                             binom::binom.confint(nH_inf, nH, conf.level = conf_level)$lower,
+                             NA_real_),
+        Upper = ifelse(nH > 1,
+                             binom::binom.confint(nH_inf, nH, conf.level = conf_level)$upper,
+                             NA_real_),
+      ) %>%
+      dplyr::ungroup()
+  }
 
   # Redondeo
   prev_results <- prev_results %>%
     dplyr::mutate(
       prevalence = round(prevalence, decimal_places),
-      Lower_exact = round(Lower_exact, decimal_places),
-      Upper_exact = round(Upper_exact, decimal_places),
-      Lower_blaker = round(Lower_blaker, decimal_places),
-      Upper_blaker = round(Upper_blaker, decimal_places)
+      Lower = round(Lower, decimal_places),
+      Upper = round(Upper, decimal_places),
     )
 
   # Observaciones
@@ -186,15 +220,13 @@ para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_plac
     prev_results <- prev_results %>%
       dplyr::mutate(
         prevalence = prevalence * 100,
-        Lower_exact = Lower_exact * 100,
-        Upper_exact = Upper_exact * 100,
-        Lower_blaker = Lower_blaker * 100,
-        Upper_blaker = Upper_blaker * 100
+        Lower = Lower * 100,
+        Upper = Upper * 100,
       )
   }
 
-# WARNING: IC no estimables
-  failed_ci <- any(is.na(prev_results$Lower_exact) | is.na(prev_results$Upper_exact))
+  # WARNING: IC no estimables
+  failed_ci <- any(is.na(prev_results$Lower) | is.na(prev_results$Upper))
 
   if (failed_ci) {
     warning("Confidence intervals could not be estimated for some combinations due to insufficient sample size.")
@@ -212,12 +244,9 @@ para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_plac
 
     prev_results <- prev_results %>%
       dplyr::mutate(
-        CI_exact = ifelse(nH > 1,
-                          paste(Lower_exact, Upper_exact, sep = " - "),
+        CI = ifelse(nH > 1,
+                          paste(Lower, Upper, sep = " - "),
                           NA_character_),
-        CI_blaker = ifelse(nH > 1,
-                           paste(Lower_blaker, Upper_blaker, sep = " - "),
-                           NA_character_)
       ) %>%
       dplyr::select(
         dplyr::all_of(group_vars),
@@ -225,10 +254,11 @@ para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_plac
         nH,
         nH_inf,
         prevalence,
-        CI_exact,
-        CI_blaker,
+        CI,
         Observation
       )
+    prev_results <- prev_results %>%
+      dplyr::rename( !! paste("CI", ci_method, sep="_") := CI)
 
   } else {
 
@@ -239,15 +269,22 @@ para_prevalence_CI <- function(dataset, sp_cols, group_vars = NULL, decimal_plac
         nH,
         nH_inf,
         prevalence,
-        Lower_exact,
-        Upper_exact,
-        Lower_blaker,
-        Upper_blaker,
+        Lower,
+        Upper,
         Observation
       )
+    prev_results <- prev_results %>%
+      dplyr::rename(!! paste("Lower", ci_method, sep="_") := Lower,
+                                                   !! paste("Upper", ci_method, sep="_") := Upper)
   }
 
   if (verbose) message("Calculation completed")
+  if (save_csv){
+    current_date <- Sys.Date()
+    file_name <- paste0("prevalence_results_", current_date, ".csv")
+    readr::write_csv(prev_results, file_name)
+    if (verbose) message(".CSV file created in current working directory")
+  }
   return(prev_results)
 }
 
