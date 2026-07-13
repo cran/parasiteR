@@ -183,7 +183,7 @@ para_intensity_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NU
         ),
       by = c(group_vars, "Sp")
     )
-  if(ci_method == "percent"){
+  if(ci_method == "perc"){
     intensity_results <- intensity_results %>%
     dplyr::rowwise() %>%
     dplyr::mutate(

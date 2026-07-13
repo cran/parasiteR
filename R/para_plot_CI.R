@@ -147,20 +147,24 @@ para_plot_CI <- function(para_df, group_vars, sp_cols = NULL, descriptor = NULL,
     # ---------------------------
     # 3. Detectar CI automáticamente (ROBUSTO)
     # ---------------------------
-
+    descriptor_CI=descriptor
+    if(descriptor_CI == "mean_crowding"){descriptor_CI="^mc"}
+    if(descriptor_CI == "patchiness"){descriptor_CI="^patch"}
+    if(descriptor_CI == "poulin_D"){descriptor_CI="^d_"}
+    if(descriptor_CI == "hoover"){descriptor_CI="^h_"}
     # Caso 1: CI ya separadas estándar
     if (any(grepl("(Lower|Upper)", colnames(para_df)))) {
-      if (all(!(grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Lower", colnames(para_df)))))
+      if (all(!(grepl(descriptor_CI, colnames(para_df), ignore.case = TRUE) & grepl("Lower", colnames(para_df)))))
       {
         lower_ci <- colnames(para_df)[grepl("Lower", colnames(para_df))]
       }
-      else{lower_ci <- colnames(para_df)[grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Lower", colnames(para_df))]}
+      else{lower_ci <- colnames(para_df)[grepl(descriptor_CI, colnames(para_df), ignore.case = TRUE) & grepl("Lower", colnames(para_df))]}
 
-      if (all(!(grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Upper", colnames(para_df)))))
+      if (all(!(grepl(descriptor_CI, colnames(para_df), ignore.case = TRUE) & grepl("Upper", colnames(para_df)))))
       {
         upper_ci <- colnames(para_df)[grepl("Upper", colnames(para_df))]
       }
-      else{upper_ci <- colnames(para_df)[grepl(descriptor, colnames(para_df), ignore.case = TRUE) & grepl("Upper", colnames(para_df))]}
+      else{upper_ci <- colnames(para_df)[grepl(descriptor_CI, colnames(para_df), ignore.case = TRUE) & grepl("Upper", colnames(para_df))]}
 
     # Caso 2: CI combinada estándar
     } else if (any(grepl("CI", colnames(para_df)))) {

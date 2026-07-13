@@ -187,7 +187,7 @@ para_abundance_CI <- function(dataset, c_median = TRUE, sp_cols, group_vars = NU
       .groups = "drop"
     )
 
-    if(ci_method == "percent"){
+    if(ci_method == "perc"){
     abundance_results <- abundance_results %>%
     dplyr::rowwise() %>%
     dplyr::mutate(
